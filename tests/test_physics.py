@@ -87,7 +87,9 @@ def test_contour_geometry():
     tn, te = rao_angles(40, 0.8)
     assert 30 < tn < 36 and 5 < te < 9
     x, r, L = aerospike_contour(0.5, 40, 1.2)
-    assert r.max() <= 0.5 + 1e-12 and np.all(np.diff(x) >= 0) and r[-1] < r[0]
+    assert r.max() <= 0.5 + 1e-12 and np.all(np.diff(r) <= 1e-12) and x[-1] > 0   # radius shrinks along the plug
+    xf, rf, _ = aerospike_contour(0.5, 40, 1.2, truncation=0.0)
+    assert rf[-1] < 0.02 * 0.5 and L > 2 * 0.5          # ideal spike closes on the axis, several lip radii long
 
 
 @pytest.mark.parametrize("cyc,ox,fu,pc,mo,mf", [

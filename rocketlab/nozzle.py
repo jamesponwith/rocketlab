@@ -172,10 +172,11 @@ def prandtl_meyer(M, g):
     return a * np.arctan(np.sqrt((M**2 - 1) / a**2)) - np.arctan(np.sqrt(M**2 - 1))
 
 
-def aerospike_contour(re, eps, gamma, truncation=0.2, n=100):
+def aerospike_contour(re, eps, gamma, truncation=0.7, n=160):
     """Angelino approximate plug contour for an annular aerospike with external expansion.
 
-    re: outer lip radius [m].  Returns x, r of the plug surface (x from lip plane).
+    re: outer lip radius [m]; truncation: fraction of the ideal plug length removed.
+    Returns x, r of the plug surface (x from the lip plane) and the full ideal length.
     """
     Me = mach_from_area(eps, gamma)
     nue = prandtl_meyer(Me, gamma)
@@ -184,7 +185,9 @@ def aerospike_contour(re, eps, gamma, truncation=0.2, n=100):
     mu = np.arcsin(1 / M)
     area = (1 / M) * ((2 / (gamma + 1)) * (1 + (gamma - 1) / 2 * M**2)) ** ((gamma + 1) / (2 * (gamma - 1)))
     ang = nue - nu + mu
-    rr = np.sqrt(np.clip(1 - area * np.sin(ang) / eps, 0, 1)) * re   # throat may be inclined backwards (ang > 90 deg)
+    # flow-normal area crossing the lip Mach line: pi (re^2 - r^2) sin(theta) / sin(mu) = A(M)
+    # (throat may be inclined backwards, ang > 90 deg; the full-length plug tip reaches the axis)
+    rr = np.sqrt(np.clip(1 - area * np.sin(ang) / (eps * np.sin(mu)), 0, 1)) * re
     xx = (re - rr) / np.tan(ang)
     L_full = xx[-1]
     keep = (xx <= (1 - truncation) * L_full if truncation > 0 else np.ones_like(xx, bool)) & (rr < re)

@@ -444,8 +444,31 @@ function lerpColor(a, b, t) {
   const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
+function plugChart(box, res) {
+  // Annular aerospike: cowl lip at the exit radius, sonic line on the lip, flow expands along the plug body.
+  const px = res.plug.x, pr = res.plug.r, re = res.summary.exit_diam_m / 2;
+  const L = Math.max(...px), x0 = Math.min(...px, 0) - 0.35 * re, W = Math.max(300, box.clientWidth || 900), pad = 24;
+  const sc = Math.min((W - 2 * pad) / (L - x0 + 0.1 * re), 170 / re), H = 2 * re * sc + 2 * pad + 16;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+  const X = v => pad + (v - x0) * sc, Y = v => H / 2 - v * sc;
+  const body = px.map((v, i) => `${X(v)},${Y(pr[i])}`).concat(px.map((v, i) => `${X(v)},${Y(-pr[i])}`).reverse());
+  // annular combustor feeding the plug (schematic) + plug body
+  el('polygon', {points: `${X(x0)},${Y(pr[0] * 0.8)} ${X(px[0])},${Y(pr[0])} ${X(px[0])},${Y(-pr[0])} ${X(x0)},${Y(-pr[0] * 0.8)}`, fill: css('--surface-2')}, svg);
+  el('polygon', {points: body.join(' '), fill: css('--surface-2'), stroke: css('--series-1'), 'stroke-width': 3, 'stroke-linejoin': 'round'}, svg);
+  [1, -1].forEach(sg => el('line', {x1: X(x0), y1: Y(sg * re * 1.08), x2: X(0), y2: Y(sg * re), stroke: css('--text-secondary'), 'stroke-width': 4, 'stroke-linecap': 'round'}, svg));
+  el('line', {x1: X(0), x2: X(0), y1: Y(re), y2: Y(pr[0]), stroke: css('--series-2'), 'stroke-width': 2}, svg);
+  el('text', {x: X(0) + 6, y: Y(re) - 6}, svg).textContent = 'annular throat (cowl lip)';
+  el('text', {x: pad, y: H - 4}, svg).textContent = `plug length ${fmt(L, 2)} m (truncated)`;
+  el('text', {x: X(L), y: H - 4, 'text-anchor': 'end'}, svg).textContent = `lip Ø ${fmt(2 * re, 2)} m`;
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = `<span><i style="background:${css('--series-1')}"></i>plug contour (Angelino)</span><span><i style="background:${css('--series-2')}"></i>sonic line</span><span><i style="background:${css('--text-secondary')}"></i>cowl</span>`;
+  box.appendChild(lg);
+  $('#contourSub').textContent = 'Aerospike: external expansion along the plug adapts to ambient pressure';
+}
 function contourChart(box, res) {
   box.innerHTML = '';
+  if (res.plug) return plugChart(box, res);
+  $('#contourSub').textContent = 'Wall shaded by hot-gas-side temperature';
   const c = res.contour, x = c.x, r = c.r;
   const plug = res.plug;
   const xmax = Math.max(...x, plug ? x[c.i_throat] + Math.max(...plug.x) : -Infinity), xmin = Math.min(...x);

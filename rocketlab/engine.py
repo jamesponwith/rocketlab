@@ -47,7 +47,7 @@ class EngineDesign:
     nozzle: str = "bell"                 # 'bell' | 'cone' | 'aerospike'
     lf: float = 0.8                      # bell length fraction
     cone_angle: float = 15.0
-    aerospike_truncation: float = 0.25
+    aerospike_truncation: float = 0.7    # fraction of the ideal plug length removed (XRS-2200-like)
     lstar: float | None = None
     contraction: float | None = None
     eps_regen: float | None = None       # regen cooled to this area ratio; beyond -> radiative extension
@@ -208,7 +208,7 @@ def _evaluate(d: EngineDesign) -> EngineResult:
     if d.nozzle == "cone":
         lam = cone_divergence_efficiency(d.cone_angle)
     elif d.nozzle == "aerospike":
-        lam = 0.985 - 0.02 * d.aerospike_truncation   # truncated plug base-drag / expansion losses
+        lam = 0.99 - 0.02 * d.aerospike_truncation    # truncated-plug base / expansion losses (0.976 at 70%)
     else:
         lam = bell_divergence_efficiency(d.lf)
     cstar = eta_c * pt.cstar
