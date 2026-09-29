@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RocketLab Engine Designer</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f4f4f1; --surface-1: #fcfcfb; --surface-2: #efeee9;
+  --border: #dddcd6; --grid: #e6e5e0;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --seq-lo: #cde2fb; --seq-hi: #0d366b;
+  --good: #1b7f3b; --warn: #b36b00; --bad: #c62d2d;
+  --accent: #2a78d6; --accent-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface-0: #111110; --surface-1: #1a1a19; --surface-2: #242422;
+    --border: #3a3a37; --grid: #2e2e2b;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --seq-lo: #184f95; --seq-hi: #cde2fb;
+    --good: #4cc27a; --warn: #e3a33a; --bad: #ef6b6b;
+    --accent: #3987e5; --accent-ink: #ffffff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #111110; --surface-1: #1a1a19; --surface-2: #242422;
+  --border: #3a3a37; --grid: #2e2e2b;
+  --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  --seq-lo: #184f95; --seq-hi: #cde2fb;
+  --good: #4cc27a; --warn: #e3a33a; --bad: #ef6b6b;
+  --accent: #3987e5; --accent-ink: #ffffff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 24px; padding: 12px 20px; background: var(--surface-1);
+  border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+header h1 span { color: var(--text-muted); font-weight: 400; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { background: none; border: 0; padding: 7px 12px; border-radius: 6px; color: var(--text-secondary);
+  font: inherit; cursor: pointer; }
+nav button.active { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.theme { margin-left: auto; }
+main { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
+.tab { display: none; } .tab.active { display: block; }
+.layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } main { padding: 12px 16px; } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card h2 { font-size: 13px; margin: 0 0 10px; font-weight: 650; }
+.card h3 { font-size: 12px; margin: 14px 0 6px; color: var(--text-secondary); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .04em; }
+.sub { color: var(--text-muted); font-size: 12px; margin: -6px 0 10px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 760px) { .row.wide { grid-template-columns: 1fr 1fr !important; } }
+label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+input, select { width: 100%; margin-top: 3px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface-0); color: var(--text-primary); font: inherit; }
+button.primary { background: var(--accent); color: var(--accent-ink); border: 0; padding: 8px 14px; border-radius: 6px;
+  font: inherit; font-weight: 600; cursor: pointer; }
+button.ghost { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
+  padding: 7px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .55; cursor: progress; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 1200px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.stack { display: grid; gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.tile .l { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: proportional-nums; }
+.tile .d { font-size: 12px; color: var(--text-muted); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.status.ok { color: var(--good); } .status.bad { color: var(--bad); } .status.warn { color: var(--warn); }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-muted); font-size: 11px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 2px 0 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.legend i.dot { width: 9px; height: 9px; border-radius: 50%; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none;
+  white-space: nowrap; z-index: 3; color: var(--text-primary); }
+.tip b { font-weight: 600; }
+.tip .k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.num, th.num { text-align: right; }
+tr.best td { font-weight: 600; }
+.notes { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; }
+.muted { color: var(--text-muted); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; background: var(--surface-2);
+  color: var(--text-secondary); border: 1px solid var(--border); }
+.scroll { overflow-x: auto; }
+.progress { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+.progress div { height: 100%; width: 30%; background: var(--accent); animation: slide 1.2s infinite linear; }
+@keyframes slide { from { transform: translateX(-100%);} to { transform: translateX(330%);} }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RocketLab <span>engine simulation &amp; design optimisation</span></h1>
+  <nav id="nav">
+    <button data-tab="design" class="active">Design</button>
+    <button data-tab="optimize">Optimise</button>
+    <button data-tab="trade">Trade study</button>
+    <button data-tab="validate">Validation</button>
+  </nav>
+  <button class="ghost theme" id="themeBtn" title="Toggle light/dark">◐ Theme</button>
+</header>
+<main>
+<!-- ============================ DESIGN ============================ -->
+<section class="tab active" id="tab-design">
+  <div class="layout">
+    <form class="card" id="designForm" onsubmit="return false">
+      <h2>Engine definition</h2>
+      <label>Load reference engine<select id="refSel"><option value="">— custom —</option></select></label>
+      <h3>Architecture</h3>
+      <div class="row">
+        <label>Oxidiser<select name="ox"></select></label>
+        <label>Fuel<select name="fuel"></select></label>
+      </div>
+      <label>Power cycle<select name="cycle"></select></label>
+      <div class="row">
+        <label>Combustor<select name="combustor"><option value="conventional">Conventional</option><option value="rde">Rotating detonation</option></select></label>
+        <label>Nozzle<select name="nozzle"><option>bell</option><option>cone</option><option>aerospike</option></select></label>
+      </div>
+      <h3>Operating point</h3>
+      <div class="row">
+        <label>Thrust [kN]<input name="thrust_kN" type="number" step="any"></label>
+        <label>Thrust ref<select name="thrust_ref"><option value="sl">Sea level</option><option value="vac">Vacuum</option></select></label>
+        <label>Pc [bar]<input name="pc_bar" type="number" step="any"></label>
+        <label>O/F<input name="of" type="number" step="any"></label>
+        <label>Area ratio ε<input name="eps" type="number" step="any"></label>
+        <label>Bell length frac.<input name="lf" type="number" step="any"></label>
+      </div>
+      <h3>Thermal &amp; technology</h3>
+      <div class="row">
+        <label>Liner<select name="liner"></select></label>
+        <label>Extension<select name="extension"></select></label>
+        <label>Film cooling frac.<input name="film_fraction" type="number" step="any"></label>
+        <label>Regen to ε<input name="eps_regen" type="number" step="any" placeholder="auto"></label>
+        <label>Coolant v [m/s]<input name="coolant_velocity" type="number" step="any" placeholder="auto"></label>
+        <label>Hot wall [mm]<input name="wall_mm" type="number" step="any"></label>
+        <label>T turbine FR [K]<input name="T_turb_fr" type="number" step="any"></label>
+        <label>T turbine OR [K]<input name="T_turb_or" type="number" step="any"></label>
+        <label>RDE gain η<sub>pg</sub><input name="eta_pg" type="number" step="any"></label>
+        <label>Integration (1=legacy)<input name="integration" type="number" step="any"></label>
+      </div>
+      <h3>Stage context</h3>
+      <div class="row">
+        <label>Stage<select name="st_kind"><option value="booster">Booster</option><option value="upper">Upper</option><option value="lander">Lander</option><option value="">None</option></select></label>
+        <label>Propellant [t]<input name="st_prop" type="number" step="any" value="3400"></label>
+        <label>Payload above [t]<input name="st_payload" type="number" step="any" value="1500"></label>
+        <label>Liftoff T/W<input name="st_twr" type="number" step="any" value="1.4"></label>
+        <label>Required Δv [m/s]<input name="st_dv" type="number" step="any" value="3000"></label>
+      </div>
+      <div class="btns"><button class="primary" id="evalBtn">Simulate</button></div>
+    </form>
+
+    <div class="stack">
+      <div class="tiles" id="tiles"></div>
+      <div class="card"><h2>Thrust chamber contour</h2>
+        <div class="sub" id="contourSub">Wall shaded by hot-gas-side temperature</div>
+        <div class="chart" id="contourChart"></div></div>
+      <div class="grid2">
+        <div class="card"><h2>Wall &amp; coolant temperature</h2><div class="chart" id="tempChart"></div></div>
+        <div class="card"><h2>Heat flux, MW/m²</h2><div class="chart" id="fluxChart"></div></div>
+      </div>
+      <div class="grid3">
+        <div class="card"><h2>Specific impulse vs altitude, s</h2><div class="chart" id="altChart"></div></div>
+        <div class="card"><h2>Mass breakdown, kg</h2><div class="chart" id="massChart"></div></div>
+        <div class="card"><h2>Power cycle</h2><div id="cycleBox"></div></div>
+      </div>
+      <div class="card">
+        <h2>Parametric sweep</h2>
+        <div class="row wide" style="grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; align-items: end;">
+          <label>Variable<select id="swVar"><option value="pc">Pc [bar]</option><option value="of">O/F</option><option value="eps">Area ratio</option><option value="film_fraction">Film fraction</option><option value="eta_pg">RDE gain η</option></select></label>
+          <label>From<input id="swFrom" type="number" step="any" value="100"></label>
+          <label>To<input id="swTo" type="number" step="any" value="450"></label>
+          <label>Metric<select id="swMetric"><option value="isp_vac">Isp vac</option><option value="isp_sl">Isp SL</option><option value="twr">T/W</option><option value="wall_T">Max wall T</option><option value="mass">Mass</option><option value="power">Shaft power</option><option value="payload">Stage payload</option></select></label>
+          <div><button class="ghost" id="swBtn" style="width:100%">Run sweep</button></div>
+        </div>
+        <div class="chart" id="sweepChart"></div>
+      </div>
+      <div class="card"><h2>Constraints &amp; engineering notes</h2><div id="notes"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ OPTIMIZE ============================ -->
+<section class="tab" id="tab-optimize">
+  <div class="layout">
+    <div class="card">
+      <h2>Optimise current architecture</h2>
+      <p class="sub">Uses the architecture &amp; stage from the Design tab. Latin-hypercube exploration, then differential evolution with constraint penalties (cycle power, wall temperature, coolant Δp, coking, separation).</p>
+      <label>Objective<select id="optObj">
+        <option value="payload">Stage payload for required Δv</option><option value="stage_dv">Stage Δv</option>
+        <option value="isp_traj">Trajectory-averaged Isp</option><option value="isp_vac">Vacuum Isp</option>
+        <option value="isp_sl">Sea-level Isp</option><option value="twr">Engine T/W</option></select></label>
+      <div class="row">
+        <label>Pc min [bar]<input id="bPcLo" type="number" placeholder="auto"></label>
+        <label>Pc max [bar]<input id="bPcHi" type="number" placeholder="auto"></label>
+        <label>ε min<input id="bEpsLo" type="number" placeholder="auto"></label>
+        <label>ε max<input id="bEpsHi" type="number" placeholder="auto"></label>
+        <label>Generations<input id="optIter" type="number" value="30"></label>
+        <label>Exploration pts<input id="optExp" type="number" value="160"></label>
+      </div>
+      <label><input type="checkbox" id="optFilm" style="width:auto"> Also optimise film-cooling fraction</label>
+      <div class="btns"><button class="primary" id="optBtn">Run optimisation</button></div>
+      <div id="optStatus" class="muted"></div>
+    </div>
+    <div class="stack">
+      <div class="tiles" id="optTiles"></div>
+      <div class="grid2">
+        <div class="card"><h2>Design space: explored designs</h2><div class="sub" id="scatSub"></div>
+          <div class="row" style="grid-template-columns: 1fr 1fr; gap:8px">
+            <label>x<select id="scX"><option value="pc_bar">Pc [bar]</option><option value="of">O/F</option><option value="eps">ε</option><option value="twr_vac">T/W</option><option value="mass_kg">mass</option></select></label>
+            <label>y<select id="scY"><option value="objective">objective</option><option value="isp_vac_s">Isp vac</option><option value="isp_sl_s">Isp SL</option><option value="twr_vac">T/W</option><option value="max_wall_T_K">max wall T</option></select></label>
+          </div>
+          <div class="chart" id="scatChart"></div></div>
+        <div class="card"><h2>Convergence</h2><div class="sub">Best penalised objective per generation (lower is better)</div><div class="chart" id="convChart"></div></div>
+      </div>
+      <div class="card"><h2>Optimal design</h2><div id="optDetail" class="muted">Run an optimisation to see the result.</div>
+        <div class="btns"><button class="ghost hidden" id="optLoad">Load into Design tab</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ TRADE ============================ -->
+<section class="tab" id="tab-trade">
+  <div class="card" style="margin-bottom:16px">
+    <h2>Architecture trade study</h2>
+    <p class="sub">Optimises every architecture (LOX/CH₄, LOX/RP-1, LOX/LH₂ × GG / ORSC / FRSC / FFSC / expander / electric, plus rotating-detonation and aerospike variants) for the stage defined in the Design tab and ranks them. Each architecture gets its own optimal Pc, O/F and ε.</p>
+    <div class="row wide" style="grid-template-columns: repeat(4, minmax(0,200px)); gap: 8px; align-items:end">
+      <label>Objective<select id="trObj"><option value="payload">Stage payload</option><option value="stage_dv">Stage Δv</option><option value="isp_traj">Trajectory Isp</option></select></label>
+      <label>Generations / arch<input id="trIter" type="number" value="15"></label>
+      <label>Exploration / arch<input id="trExp" type="number" value="64"></label>
+      <div><button class="primary" id="trBtn">Run trade study</button></div>
+    </div>
+    <div id="trStatus" class="muted"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Ranking</h2><div class="chart" id="trChart"></div></div>
+    <div class="card"><h2>Isp vs engine T/W of optimal designs</h2><div class="chart" id="trScatter"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Optimal design per architecture</h2><div class="scroll" id="trTable"></div></div>
+</section>
+
+<!-- ============================ VALIDATE ============================ -->
+<section class="tab" id="tab-validate">
+  <div class="card">
+    <h2>Model validation against flight engines</h2>
+    <p class="sub">Same code path as design evaluation: equilibrium thermochemistry → loss models → cooling → cycle → mass. Reference values are public figures.</p>
+    <div class="btns"><button class="primary" id="valBtn">Run validation</button></div>
+    <div class="scroll" id="valTable" style="margin-top:12px"></div>
+  </div>
+</section>
+</main>
+
+<script>
+// ---------------------------------------------------------------- utilities
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (v, d = 1) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
+const compact = v => v == null || isNaN(v) ? '—' : Math.abs(v) >= 1e6 ? fmt(v / 1e6, 2) + 'M' : Math.abs(v) >= 1e4 ? fmt(v / 1e3, 0) + 'k' : fmt(v, Math.abs(v) < 10 ? 2 : Math.abs(v) < 1000 ? 1 : 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// Static hosting (GitHub Pages): the physics runs in a Pyodide Web Worker instead of the Python server.
+const STATIC = !!window.ROCKETLAB_STATIC;
+let WORKER = null, WSEQ = 0; const WPEND = {};
+function wcall(fn, args) {
+  if (!WORKER) {
+    WORKER = new Worker('worker.js');
+    WORKER.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'status') { const b = $('#bootStatus'); if (b) { b.textContent = m.text; b.classList.toggle('hidden', !m.text); } return; }
+      const p = WPEND[m.id]; if (!p) return; delete WPEND[m.id];
+      m.ok ? p.resolve(m.data) : p.reject(new Error(m.error));
+    };
+  }
+  return new Promise((resolve, reject) => { const id = ++WSEQ; WPEND[id] = {resolve, reject}; WORKER.postMessage({id, fn, args}); });
+}
+function staticApi(path, body) {
+  switch (path) {
+    case '/api/meta': return wcall('meta_web_json', {});
+    case '/api/evaluate': return wcall('evaluate_json', {design: body.design, stage: body.stage});
+    case '/api/sweep': return wcall('sweep_json', {design: body.design, var: body.var, values: body.values, stage: body.stage});
+    case '/api/validate': return wcall('validate_json', {});
+  }
+  throw new Error('not available in the browser build: ' + path);
+}
+async function api(path, body) {
+  if (STATIC) return staticApi(path, body);
+  const r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function niceTicks(lo, hi, n = 5) {
+  if (!isFinite(lo) || !isFinite(hi)) return [0, 1];
+  if (hi - lo < 1e-12) { hi = lo + 1; }
+  const step0 = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) t.push(+v.toFixed(10));
+  return t;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tipEl(box) { let t = $('.tip', box); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); } return t; }
+
+// ---------------------------------------------------------------- charts
+// Line chart with shared crosshair + tooltip. series: [{name, x[], y[], color, dash}]
+function lineChart(box, {series, xLabel = '', yLabel = '', refs = [], height = 230, yFmt = v => fmt(v, 0), xFmt = v => fmt(v, 2)}) {
+  box.innerHTML = '';
+  if (series.length > 1) {
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('') +
+      refs.map(r => `<span><i style="background:${r.color}; height:1px"></i>${esc(r.name)}</span>`).join('');
+    box.appendChild(lg);
+  }
+  const W = Math.max(300, box.clientWidth || 560), H = height, m = {l: 52, r: 14, t: 10, b: 34};
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img'}, box);
+  const xs = series.flatMap(s => s.x), ys = series.flatMap(s => s.y).concat(refs.map(r => r.y)).filter(v => v != null && isFinite(v));
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = (y1 - y0) * 0.08 || 1; y0 -= pad; y1 += pad;
+  const yt = niceTicks(y0, y1), xt = niceTicks(x0, x1, 6);
+  const ydec = Math.max(0, Math.min(4, -Math.floor(Math.log10((yt[1] - yt[0]) || 1) + 1e-9)));
+  const xdec = Math.max(0, Math.min(4, -Math.floor(Math.log10((xt[1] - xt[0]) || 1) + 1e-9)));
+  y0 = Math.min(y0, yt[0]); y1 = Math.max(y1, yt[yt.length - 1]);
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0 || 1) * (H - m.t - m.b);
+  const grid = css('--grid');
+  yt.forEach(v => { el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: grid, 'stroke-width': 1}, svg);
+    el('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg).textContent = fmt(v, ydec); });
+  xt.forEach(v => { el('text', {x: X(v), y: H - m.b + 16, 'text-anchor': 'middle'}, svg).textContent = fmt(v, xdec); });
+  el('text', {x: (m.l + W - m.r) / 2, y: H - 2, 'text-anchor': 'middle'}, svg).textContent = xLabel;
+  el('text', {x: 12, y: m.t + 4, 'text-anchor': 'start', transform: `rotate(0)`}, svg).textContent = '';
+  refs.forEach(r => { el('line', {x1: m.l, x2: W - m.r, y1: Y(r.y), y2: Y(r.y), stroke: r.color, 'stroke-width': 1}, svg);
+    el('text', {x: W - m.r, y: Y(r.y) - 4, 'text-anchor': 'end'}, svg).textContent = r.name; });
+  series.forEach(s => {
+    const d = s.x.map((x, i) => s.y[i] == null ? null : `${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}`).filter(Boolean);
+    el('polyline', {points: d.join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round',
+      'stroke-linecap': 'round', 'stroke-dasharray': s.dash || ''}, svg);
+    if (s.markers) s.x.forEach((x, i) => s.y[i] != null && el('circle', {cx: X(x), cy: Y(s.y[i]), r: 4, fill: s.markerColor ? s.markerColor(i) : s.color, stroke: css('--surface-1'), 'stroke-width': 2}, svg));
+  });
+  if (yLabel) el('text', {x: m.l, y: m.t - 0, 'text-anchor': 'start', dy: -2}, svg);
+  // crosshair
+  const hair = el('line', {y1: m.t, y2: H - m.b, stroke: css('--text-muted'), 'stroke-width': 1, visibility: 'hidden'}, svg);
+  const dots = series.map(s => el('circle', {r: 4, fill: s.color, stroke: css('--surface-1'), 'stroke-width': 2, visibility: 'hidden'}, svg));
+  const hit = el('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, svg);
+  const tip = tipEl(box);
+  hit.addEventListener('mousemove', ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const xv = x0 + (p.x - m.l) / (W - m.l - m.r) * (x1 - x0);
+    let rows = [];
+    series.forEach((s, k) => {
+      let bi = 0, bd = Infinity; s.x.forEach((x, i) => { const dd = Math.abs(x - xv); if (dd < bd && s.y[i] != null) { bd = dd; bi = i; } });
+      dots[k].setAttribute('cx', X(s.x[bi])); dots[k].setAttribute('cy', Y(s.y[bi])); dots[k].setAttribute('visibility', 'visible');
+      rows.push(`<div><span class="k" style="background:${s.color}"></span>${esc(s.name)}: <b>${yFmt(s.y[bi])}</b></div>`);
+      if (k === 0) { hair.setAttribute('x1', X(s.x[bi])); hair.setAttribute('x2', X(s.x[bi])); }
+    });
+    hair.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="muted">${esc(xLabel)} ${xFmt(xv)}</div>` + rows.join('');
+    const bb = box.getBoundingClientRect();
+    tip.style.display = 'block';
+    let lx = ev.clientX - bb.left + 14; if (lx + tip.offsetWidth > bb.width) lx = ev.clientX - bb.left - tip.offsetWidth - 14;
+    tip.style.left = lx + 'px'; tip.style.top = (ev.clientY - bb.top - 10) + 'px';
+  });
+  hit.addEventListener('mouseleave', () => { tip.style.display = 'none'; hair.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+}
+
+// Horizontal bar chart: items [{label, value, color, note}]
+function hbar(box, items, {valFmt = v => fmt(v, 0)} = {}) {
+  box.innerHTML = '';
+  const rowH = 26, W = Math.max(300, box.clientWidth || 560), lw = Math.min(170, W * 0.38), H = items.length * rowH + 8;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+  const vmax = Math.max(...items.map(i => Math.abs(i.value)), 1e-9);
+  const tip = tipEl(box);
+  items.forEach((it, i) => {
+    const y = i * rowH + 4, bw = Math.max(1, Math.abs(it.value) / vmax * (W - lw - 70));
+    el('text', {x: lw - 8, y: y + 15, 'text-anchor': 'end'}, svg).textContent = it.label;
+    const r = Math.min(4, bw / 2), h = 16;
+    const path = `M${lw},${y} h${bw - r} a${r},${r} 0 0 1 ${r},${r} v${h - 2 * r} a${r},${r} 0 0 1 -${r},${r} h-${bw - r} z`;
+    const p = el('path', {d: path, fill: it.color || css('--series-1')}, svg);
+    el('text', {x: lw + bw + 6, y: y + 13}, svg).textContent = valFmt(it.value);
+    const hitr = el('rect', {x: 0, y: y - 3, width: W, height: rowH, fill: 'transparent'}, svg);
+    hitr.addEventListener('mousemove', ev => { const bb = box.getBoundingClientRect(); tip.style.display = 'block';
+      tip.innerHTML = `<b>${esc(it.label)}</b><div>${valFmt(it.value)}${it.note ? ' · ' + esc(it.note) : ''}</div>`;
+      tip.style.left = Math.min(ev.clientX - bb.left + 12, bb.width - tip.offsetWidth) + 'px'; tip.style.top = (ev.clientY - bb.top - 34) + 'px'; });
+    hitr.addEventListener('mouseleave', () => tip.style.display = 'none');
+  });
+}
+
+// Scatter: groups [{name, color, pts:[{x,y,label}]}]
+function scatter(box, {groups, xLabel, yLabel, xFmt = v => fmt(v, 1), yFmt = v => fmt(v, 1), height = 260}) {
+  box.innerHTML = '';
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = groups.map(g => `<span><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</span>`).join('');
+  box.appendChild(lg);
+  const W = Math.max(300, box.clientWidth || 560), H = height, m = {l: 56, r: 14, t: 10, b: 36};
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+  const all = groups.flatMap(g => g.pts).filter(p => isFinite(p.x) && isFinite(p.y));
+  if (!all.length) return;
+  let x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x)), y0 = Math.min(...all.map(p => p.y)), y1 = Math.max(...all.map(p => p.y));
+  const px = (x1 - x0) * .05 || 1, py = (y1 - y0) * .08 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  niceTicks(y0, y1).forEach(v => { if (v < y0 || v > y1) return; el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css('--grid')}, svg);
+    el('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg).textContent = yFmt(v); });
+  niceTicks(x0, x1, 6).forEach(v => { if (v < x0 || v > x1) return; el('text', {x: X(v), y: H - m.b + 16, 'text-anchor': 'middle'}, svg).textContent = xFmt(v); });
+  el('text', {x: (m.l + W) / 2, y: H - 2, 'text-anchor': 'middle'}, svg).textContent = xLabel;
+  el('text', {x: m.l + 4, y: m.t + 2, 'text-anchor': 'start'}, svg).textContent = yLabel;
+  const tip = tipEl(box);
+  groups.forEach(g => g.pts.forEach(p => {
+    if (!isFinite(p.x) || !isFinite(p.y)) return;
+    const c = el('circle', {cx: X(p.x), cy: Y(p.y), r: g.r || 4, fill: g.color, stroke: css('--surface-1'), 'stroke-width': 2, 'fill-opacity': g.opacity || 1}, svg);
+    const h = el('circle', {cx: X(p.x), cy: Y(p.y), r: 9, fill: 'transparent'}, svg);
+    h.addEventListener('mousemove', ev => { const bb = box.getBoundingClientRect(); tip.style.display = 'block';
+      tip.innerHTML = `${p.label ? `<b>${esc(p.label)}</b><br>` : ''}<span class="k" style="background:${g.color}"></span>${esc(g.name)}<br>${esc(xLabel)}: <b>${xFmt(p.x)}</b><br>${esc(yLabel)}: <b>${yFmt(p.y)}</b>`;
+      let lx = ev.clientX - bb.left + 12; if (lx + tip.offsetWidth > bb.width) lx -= tip.offsetWidth + 24;
+      tip.style.left = lx + 'px'; tip.style.top = (ev.clientY - bb.top - 20) + 'px'; });
+    h.addEventListener('mouseleave', () => tip.style.display = 'none');
+  }));
+}
+
+// Thrust chamber contour, wall coloured by hot-wall temperature (sequential, one hue)
+function lerpColor(a, b, t) {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function contourChart(box, res) {
+  box.innerHTML = '';
+  const c = res.contour, x = c.x, r = c.r;
+  const plug = res.plug;
+  const xmax = Math.max(...x, plug ? x[c.i_throat] + Math.max(...plug.x) : -Infinity), xmin = Math.min(...x);
+  const rmax = Math.max(...r, plug ? Math.max(...plug.r) : 0);
+  const Wbox = Math.max(300, box.clientWidth || 900), pad = 24;
+  const sc = Math.min((Wbox - 2 * pad) / (xmax - xmin), 170 / rmax), W = Wbox, H = 2 * rmax * sc + 2 * pad + 16;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+  const X = v => pad + (v - xmin) * sc, Y = v => H / 2 - v * sc;
+  el('line', {x1: pad, x2: W - pad, y1: H / 2, y2: H / 2, stroke: css('--grid'), 'stroke-dasharray': ''}, svg);
+  const cool = res.cooling, lo = css('--seq-lo'), hi = css('--seq-hi');
+  let Tmin = 0, Tmax = 1;
+  if (cool) { Tmin = Math.min(...cool.Twg); Tmax = Math.max(...cool.Twg, cool.T_limit); }
+  const colAt = xx => { if (!cool) return css('--text-secondary');
+    let bi = 0, bd = 1e9; cool.x.forEach((v, i) => { const d = Math.abs(v - xx); if (d < bd) { bd = d; bi = i; } });
+    if (xx > cool.x[cool.x.length - 1] + 1e-6) return css('--text-muted');
+    return lerpColor(lo, hi, (cool.Twg[bi] - Tmin) / (Tmax - Tmin || 1)); };
+  // gas region fill
+  const top = x.map((v, i) => `${X(v)},${Y(r[i])}`).join(' '), bot = x.map((v, i) => `${X(v)},${Y(-r[i])}`).reverse().join(' ');
+  el('polygon', {points: top + ' ' + bot, fill: css('--surface-2')}, svg);
+  for (let i = 0; i < x.length - 1; i++) {
+    const col = colAt(0.5 * (x[i] + x[i + 1]));
+    [1, -1].forEach(sg => el('line', {x1: X(x[i]), y1: Y(sg * r[i]), x2: X(x[i + 1]), y2: Y(sg * r[i + 1]), stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round'}, svg));
+  }
+  if (plug) {
+    const x0 = x[c.i_throat];
+    const pts = plug.x.map((v, i) => `${X(x0 + v)},${Y(plug.r[i])}`).concat(plug.x.map((v, i) => `${X(x0 + v)},${Y(-plug.r[i])}`).reverse());
+    el('polygon', {points: pts.join(' '), fill: css('--series-2'), 'fill-opacity': .85}, svg);
+  }
+  el('line', {x1: X(x[c.i_throat]), x2: X(x[c.i_throat]), y1: Y(r[c.i_throat]) - 4, y2: 10, stroke: css('--grid')}, svg);
+  el('text', {x: X(x[c.i_throat]) + 4, y: 14}, svg).textContent = `throat Ø ${fmt(2 * r[c.i_throat], 3)} m`;
+  el('text', {x: pad, y: H - 4}, svg).textContent = `length ${fmt(xmax - xmin, 2)} m`;
+  el('text', {x: X(xmax), y: H - 4, 'text-anchor': 'end'}, svg).textContent = `exit Ø ${fmt(2 * rmax, 2)} m`;
+  if (cool) {
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = `<span>Hot-wall temperature</span><span style="display:inline-flex;align-items:center;gap:6px">${fmt(Tmin, 0)} K <i style="width:90px;height:8px;background:linear-gradient(90deg,${lo},${hi})"></i> ${fmt(Tmax, 0)} K</span><span><i style="background:${css('--text-muted')}"></i>radiatively cooled extension</span>`;
+    box.appendChild(lg);
+  }
+}
+
+// ---------------------------------------------------------------- state & form
+let META = null, LAST = null, OPT = null;
+const F = $('#designForm');
+function fillSelect(sel, opts, labeler = x => x) { sel.innerHTML = opts.map(o => `<option value="${esc(o)}">${esc(labeler(o))}</option>`).join(''); }
+function setForm(d) {
+  const s = (n, v) => { const e = F.elements[n]; if (e) e.value = v == null ? '' : v; };
+  ['ox', 'fuel', 'cycle', 'combustor', 'nozzle', 'thrust_ref', 'of', 'eps', 'lf', 'liner', 'extension', 'film_fraction',
+   'eps_regen', 'coolant_velocity', 'T_turb_fr', 'T_turb_or', 'eta_pg', 'integration'].forEach(k => s(k, d[k]));
+  s('thrust_kN', d.thrust / 1e3); s('pc_bar', d.pc / 1e5); s('wall_mm', (d.wall || 8e-4) * 1e3);
+}
+function getDesign() {
+  const v = n => F.elements[n].value, num = n => v(n) === '' ? null : Number(v(n));
+  const ref = META && META.references[$('#refSel').value];
+  const d = Object.assign({}, ref ? ref.design : (META ? META.default_design : {}));
+  ['ox', 'fuel', 'cycle', 'combustor', 'nozzle', 'thrust_ref', 'liner', 'extension'].forEach(k => d[k] = v(k));
+  ['of', 'eps', 'lf', 'film_fraction', 'eps_regen', 'coolant_velocity', 'T_turb_fr', 'T_turb_or', 'eta_pg', 'integration'].forEach(k => d[k] = num(k));
+  d.thrust = num('thrust_kN') * 1e3; d.pc = num('pc_bar') * 1e5; d.wall = num('wall_mm') / 1e3;
+  d.name = ($('#refSel').value || 'Custom') + '';
+  return d;
+}
+function getStage() {
+  const v = n => F.elements[n].value;
+  if (!v('st_kind')) return null;
+  return {kind: v('st_kind'), propellant_mass: +v('st_prop') * 1e3, payload_mass: +v('st_payload') * 1e3, twr_min: +v('st_twr'),
+          dv_required: +v('st_dv'), g_ref: v('st_kind') === 'lander' ? 1.62 : 9.80665};
+}
+
+function tile(label, value, detail = '', cls = '') {
+  return `<div class="tile"><div class="l">${esc(label)}</div><div class="v ${cls}">${value}</div><div class="d">${detail}</div></div>`;
+}
+function renderDesign(res) {
+  LAST = res;
+  const s = res.summary, st = res.stage;
+  const feas = s.feasible;
+  $('#tiles').innerHTML = [
+    tile('Status', `<span class="status ${feas ? 'ok' : 'bad'}">${feas ? '✓ Feasible' : '✕ Violations'}</span>`, feas ? 'all constraints met' : Object.keys(s.violations).join(', ')),
+    tile('Isp vacuum', fmt(s.isp_vac_s) + ' s', `ideal ${fmt(s.isp_vac_ideal_s)} s`),
+    tile('Isp sea level', s.isp_sl_s > 0 ? fmt(s.isp_sl_s) + ' s' : '—', `pe ${fmt(s.pe_bar, 3)} bar`),
+    tile('Thrust (SL / vac)', `${fmt(s.thrust_sl_kN, 0)} / ${fmt(s.thrust_vac_kN, 0)}`, 'kN'),
+    tile('Engine mass', fmt(s.mass_kg, 0) + ' kg', `T/W vac ${fmt(s.twr_vac, 0)}`),
+    tile('Chamber', `${fmt(s.pc_eff_bar, 0)} bar`, `${fmt(s.Tc_K, 0)} K · c* ${fmt(s.cstar_ms, 0)} m/s`),
+    s.max_wall_T_K != null ? tile('Max hot-wall T', fmt(s.max_wall_T_K, 0) + ' K', `limit ${fmt(s.wall_T_limit_K, 0)} K · q ${fmt(s.max_heat_flux_MWm2, 0)} MW/m²`, s.max_wall_T_K > s.wall_T_limit_K ? 'status bad' : '') : '',
+    tile('Shaft power', fmt(s.shaft_power_MW, 1) + ' MW', `pumps ${fmt(s.pump_p_ox_bar, 0)} / ${fmt(s.pump_p_fuel_bar, 0)} bar`),
+    st ? tile('Stage payload', fmt((st.payload_for_dv || 0) / 1e3, 1) + ' t', `${fmt(st.n_engines, 1)} engines · Isp̄ ${fmt(st.isp_eff)} s`) : '',
+  ].join('');
+  contourChart($('#contourChart'), res);
+  const c = res.cooling;
+  if (c) {
+    lineChart($('#tempChart'), {series: [
+      {name: 'Hot-gas wall', x: c.x, y: c.Twg, color: css('--series-2')},
+      {name: 'Coolant-side wall', x: c.x, y: c.Twc, color: css('--series-1')},
+      {name: 'Coolant bulk', x: c.x, y: c.Tb, color: css('--series-3')}],
+      refs: [{name: 'material limit', y: c.T_limit, color: css('--bad')}], xLabel: 'axial position [m] (throat = 0)', yFmt: v => fmt(v, 0) + ''});
+    lineChart($('#fluxChart'), {series: [{name: 'Heat flux', x: c.x, y: c.q_MW, color: css('--series-2')}], xLabel: 'axial position [m]', yFmt: v => fmt(v, 0)});
+  } else {
+    $('#tempChart').innerHTML = $('#fluxChart').innerHTML = '<p class="muted">No regenerative coolant model for this fuel (ablative / film-cooled chamber assumed).</p>';
+  }
+  const alt = res.altitude;
+  lineChart($('#altChart'), {series: [{name: 'Isp', x: alt.alt_km, y: alt.isp, color: css('--series-1')}], xLabel: 'altitude [km]', yFmt: v => fmt(v, 0), xFmt: v => fmt(v, 0)});
+  const mm = res.mass, names = {chamber: 'Chamber', nozzle_regen: 'Regen nozzle', nozzle_extension: 'Nozzle extension', injector: 'Injector',
+    turbomachinery: 'Turbomachinery', preburners_gg: 'Preburners / GG', valves_lines: 'Valves & lines', controls_gimbal: 'Controls & gimbal', plug: 'Aerospike plug'};
+  hbar($('#massChart'), Object.entries(names).filter(([k]) => mm[k] > 0.5).map(([k, l]) => ({label: l, value: mm[k], color: css('--series-1'), note: fmt(100 * mm[k] / mm.total, 1) + '% of total'})));
+  const cy = res.cycle;
+  const tr = Object.keys(cy.turbine_pr || {}).map(k => `<tr><td>Turbine ${esc(k)}</td><td class="num">PR ${fmt(cy.turbine_pr[k], 2)} · ${fmt(cy.turbine_T[k], 0)} K · ${fmt(cy.turbine_mdot[k], 1)} kg/s</td></tr>`).join('');
+  $('#cycleBox').innerHTML = `<div class="status ${cy.feasible ? 'ok' : 'bad'}">${cy.feasible ? '✓ Power balance closes' : '✕ Turbine power deficit'}</div>
+    <p class="muted" style="margin:4px 0 8px">${esc(META.cycles[cy.name] || cy.name)}</p>
+    <table><tr><td>Ox pump</td><td class="num">${fmt(cy.p_pump_ox_bar, 0)} bar · ${fmt(cy.pump_power_ox_MW, 1)} MW</td></tr>
+    <tr><td>Fuel pump</td><td class="num">${fmt(cy.p_pump_fuel_bar, 0)} bar · ${fmt(cy.pump_power_fuel_MW, 1)} MW</td></tr>${tr}
+    ${cy.mdot_dump ? `<tr><td>Turbine exhaust dump</td><td class="num">${fmt(cy.mdot_dump, 2)} kg/s</td></tr>` : ''}
+    <tr><td>Tank pressure</td><td class="num">${fmt(cy.tank_p_bar, 1)} bar</td></tr></table>`;
+  const v = s.violations || {};
+  const eff = res.efficiencies;
+  $('#notes').innerHTML = `<p style="margin:0 0 6px">${Object.keys(v).length ? Object.entries(v).map(([k, val]) => `<span class="status bad">✕ ${esc(k.replace(/_/g, ' '))}</span> <span class="muted">(${fmt(100 * val, 1)}% over)</span>`).join('<br>') : '<span class="status ok">✓ No constraint violations</span>'}</p>
+    <p class="muted" style="margin:6px 0">Loss chain: η<sub>c*</sub> ${fmt(eff.eta_cstar, 3)} · divergence ${fmt(eff.divergence, 4)} · boundary layer ${fmt(eff.boundary_layer, 4)} · kinetic gap lost ${fmt(100 * eff.kinetic_fraction_lost, 1)}% · overall ${fmt(100 * eff.overall_vac, 1)}% of ideal</p>
+    <ul class="notes">${res.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+}
+
+async function runEval() {
+  const b = $('#evalBtn'); b.disabled = true; b.textContent = 'Simulating…';
+  try { renderDesign(await api('/api/evaluate', {design: getDesign(), stage: getStage()})); }
+  catch (e) { $('#notes').innerHTML = `<span class="status bad">Error: ${esc(e.message)}</span>`; }
+  b.disabled = false; b.textContent = 'Simulate';
+}
+async function runSweep() {
+  const v = $('#swVar').value, a = +$('#swFrom').value, z = +$('#swTo').value, n = 14;
+  const vals = Array.from({length: n}, (_, i) => a + (z - a) * i / (n - 1));
+  const d = getDesign(); const b = $('#swBtn'); b.disabled = true; b.textContent = 'Running…';
+  try {
+    const conv = v === 'pc' ? x => x * 1e5 : x => x;
+    const r = await api('/api/sweep', {design: d, var: v, values: vals.map(conv), stage: getStage()});
+    const met = $('#swMetric').value;
+    const rows = r.rows.filter(q => !q.error);
+    const xs = rows.map(q => v === 'pc' ? q[v] / 1e5 : q[v]);
+    lineChart($('#sweepChart'), {series: [{name: $('#swMetric').selectedOptions[0].text, x: xs, y: rows.map(q => met === 'payload' ? (q.payload || 0) / 1e3 : q[met]),
+      color: css('--series-1'), markers: true, markerColor: i => rows[i].feasible ? css('--series-1') : css('--bad')}],
+      xLabel: $('#swVar').selectedOptions[0].text + '   (red markers = constraint violated)', yFmt: v2 => fmt(v2, 1), xFmt: x => fmt(x, v === 'of' || v.includes('f') ? 2 : 0)});
+  } catch (e) { $('#sweepChart').textContent = e.message; }
+  b.disabled = false; b.textContent = 'Run sweep';
+}
+
+// ---------------------------------------------------------------- jobs
+async function poll(id, statusEl, onDone) {
+  const t0 = Date.now();
+  for (;;) {
+    await new Promise(r => setTimeout(r, 1500));
+    const j = await api('/api/job/' + id);
+    statusEl.innerHTML = `<div class="progress"><div></div></div>${esc(j.progress || 'running')} · ${Math.round((Date.now() - t0) / 1000)} s`;
+    if (j.status === 'done') { statusEl.textContent = `Done in ${Math.round((Date.now() - t0) / 1000)} s.`; return onDone(j.result); }
+    if (j.status === 'error') { statusEl.innerHTML = `<span class="status bad">Error</span><pre style="white-space:pre-wrap">${esc(j.error)}</pre>`; return; }
+  }
+}
+async function runOpt() {
+  const bounds = {};
+  const lo = $('#bPcLo').value, hi = $('#bPcHi').value, el0 = $('#bEpsLo').value, el1 = $('#bEpsHi').value;
+  if (lo && hi) bounds.pc = [+lo, +hi];
+  if (el0 && el1) bounds.eps = [+el0, +el1];
+  if ($('#optFilm').checked) bounds.film_fraction = [0, 0.06];
+  const b = $('#optBtn'); b.disabled = true;
+  if (STATIC) {
+    const t0 = Date.now(), tick = setInterval(() => { $('#optStatus').innerHTML = `<div class="progress"><div></div></div>Optimising in your browser · ${Math.round((Date.now() - t0) / 1000)} s (typically 1–3 min)`; }, 500);
+    try {
+      const r = await wcall('optimize_json', {design: getDesign(), stage: getStage(), objective: $('#optObj').value, bounds,
+        maxiter: +$('#optIter').value, n_explore: +$('#optExp').value});
+      $('#optStatus').textContent = `Done in ${Math.round((Date.now() - t0) / 1000)} s.`;
+      renderOpt(r);
+    } catch (e) { $('#optStatus').textContent = e.message; }
+    clearInterval(tick); b.disabled = false; return;
+  }
+  try {
+    const {job} = await api('/api/optimize', {design: getDesign(), stage: getStage(), objective: $('#optObj').value, bounds,
+      maxiter: +$('#optIter').value, n_explore: +$('#optExp').value});
+    await poll(job, $('#optStatus'), renderOpt);
+  } catch (e) { $('#optStatus').textContent = e.message; }
+  b.disabled = false;
+}
+function renderOpt(r) {
+  OPT = r;
+  const rec = r.record, s = r.best.summary, st = r.best.stage;
+  $('#optTiles').innerHTML = [
+    tile('Objective', ['payload', 'stage_dv'].includes($('#optObj').value) ? ($('#optObj').value === 'payload' ? fmt(rec.objective / 1e3, 1) + ' t' : fmt(rec.objective, 0) + ' m/s') : fmt(rec.objective, 1), esc($('#optObj').selectedOptions[0].text)),
+    tile('Status', `<span class="status ${rec.feasible ? 'ok' : 'bad'}">${rec.feasible ? '✓ Feasible' : '✕ Infeasible'}</span>`, `${r.evals} designs in ${fmt(r.time, 0)} s`),
+    tile('Pc / O/F / ε', `${fmt(s.pc_bar, 0)} / ${fmt(s.of, 2)} / ${fmt(s.eps, 1)}`, 'bar / – / –'),
+    tile('Isp SL / vac', `${fmt(s.isp_sl_s)} / ${fmt(s.isp_vac_s)}`, 's'),
+    tile('T/W', fmt(s.twr_vac, 0), `${fmt(s.mass_kg, 0)} kg`),
+    st ? tile('Stage payload', fmt((st.payload_for_dv || 0) / 1e3, 1) + ' t', `${fmt(st.n_engines, 1)} engines`) : '',
+  ].join('');
+  drawScatter();
+  lineChart($('#convChart'), {series: [{name: 'best', x: r.history.map((_, i) => i + 1), y: r.history, color: css('--series-1')}], xLabel: 'generation', yFmt: v => fmt(v, 3), xFmt: v => fmt(v, 0)});
+  $('#optDetail').innerHTML = `<table>${Object.entries(s).filter(([k, v]) => typeof v !== 'object').map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${typeof v === 'number' ? fmt(v, 3) : esc(v)}</td></tr>`).join('')}</table>`;
+  $('#optLoad').classList.remove('hidden');
+}
+function drawScatter() {
+  if (!OPT) return;
+  const xk = $('#scX').value, yk = $('#scY').value, S = OPT.samples;
+  const mk = f => S.filter(s => !!s.feasible === f).map(s => ({x: s[xk], y: s[yk], label: `Pc ${fmt(s.pc_bar, 0)} · O/F ${fmt(s.of, 2)} · ε ${fmt(s.eps, 1)}`}));
+  const best = OPT.record;
+  scatter($('#scatChart'), {groups: [
+    {name: 'Infeasible', color: css('--text-muted'), pts: mk(false), r: 3, opacity: .55},
+    {name: 'Feasible', color: css('--series-1'), pts: mk(true)},
+    {name: 'Optimum', color: css('--series-2'), pts: [{x: best[xk], y: best[yk], label: 'optimum'}], r: 6}],
+    xLabel: $('#scX').selectedOptions[0].text, yLabel: $('#scY').selectedOptions[0].text, xFmt: compact, yFmt: compact});
+  $('#scatSub').textContent = `${S.length} Latin-hypercube samples (${S.filter(s => s.feasible).length} feasible)`;
+}
+
+async function loadStaticTrades() {
+  const T = await (await fetch('data/trades.json')).json();
+  const box = $('#tab-trade .card');
+  box.innerHTML = `<h2>Architecture trade study</h2>
+    <p class="sub">Precomputed with the same code (about 20 CPU-minutes per study): every architecture optimised for Pc, O/F, ε and film cooling under all constraints, then ranked by stage payload. <a href="report.html" target="_blank" rel="noopener">Open the full report →</a></p>
+    <div class="btns"><button class="ghost" data-st="booster">Heavy-lift booster</button><button class="ghost" data-st="upper">Upper stage</button></div><div id="trStatus" class="muted"></div>`;
+  const show = k => { $$('#tab-trade [data-st]').forEach(x => x.classList.toggle('primary', x.dataset.st === k)); $('#trStatus').textContent = T[k].blurb; renderTrade({ranking: T[k].rows}); };
+  $$('#tab-trade [data-st]').forEach(x => x.addEventListener('click', () => show(x.dataset.st)));
+  show('booster');
+}
+async function runTrade() {
+  const b = $('#trBtn'); b.disabled = true;
+  try {
+    const {job} = await api('/api/trade', {design: getDesign(), stage: getStage(), objective: $('#trObj').value,
+      maxiter: +$('#trIter').value, n_explore: +$('#trExp').value});
+    await poll(job, $('#trStatus'), renderTrade);
+  } catch (e) { $('#trStatus').textContent = e.message; }
+  b.disabled = false;
+}
+function renderTrade(r) {
+  const R = r.ranking, obj = STATIC ? 'payload' : $('#trObj').value;
+  const scale = obj === 'payload' ? 1e-3 : 1, unit = obj === 'payload' ? ' t' : obj === 'stage_dv' ? ' m/s' : ' s';
+  hbar($('#trChart'), R.map(q => ({label: q.architecture, value: q.objective * scale, color: q.feasible ? css('--series-1') : css('--text-muted'),
+    note: q.feasible ? 'feasible' : 'infeasible: ' + Object.keys(q.violations).join(', ')})), {valFmt: v => fmt(v, obj === 'payload' ? 1 : 0) + unit});
+  const byP = {};
+  R.filter(q => q.feasible).forEach(q => { (byP[q.propellants] = byP[q.propellants] || []).push({x: q.twr_vac, y: q.isp_vac_s, label: q.architecture}); });
+  const cols = [css('--series-1'), css('--series-2'), css('--series-3')];
+  scatter($('#trScatter'), {groups: Object.entries(byP).map(([k, pts], i) => ({name: k, color: cols[i % 3], pts})), xLabel: 'engine T/W (vac)', yLabel: 'Isp vac [s]', xFmt: v => fmt(v, 0), yFmt: v => fmt(v, 0)});
+  $('#trTable').innerHTML = `<table><tr><th>#</th><th>Architecture</th><th class="num">Objective</th><th class="num">Pc bar</th><th class="num">O/F</th><th class="num">ε</th><th class="num">Isp SL</th><th class="num">Isp vac</th><th class="num">T/W</th><th class="num">Mass kg</th><th class="num">Wall K</th><th>Status</th></tr>` +
+    R.map((q, i) => `<tr class="${i === 0 ? 'best' : ''}"><td>${i + 1}</td><td>${esc(q.architecture)}</td><td class="num">${fmt(q.objective * scale, 1)}${unit}</td><td class="num">${fmt(q.pc_bar, 0)}</td><td class="num">${fmt(q.of, 2)}</td><td class="num">${fmt(q.eps, 1)}</td><td class="num">${fmt(q.isp_sl_s, 1)}</td><td class="num">${fmt(q.isp_vac_s, 1)}</td><td class="num">${fmt(q.twr_vac, 0)}</td><td class="num">${fmt(q.mass_kg, 0)}</td><td class="num">${fmt(q.max_wall_T_K, 0)}</td><td>${q.feasible ? '<span class="status ok">✓</span>' : '<span class="status bad">✕ ' + esc(Object.keys(q.violations).join(', ')) + '</span>'}</td></tr>`).join('') + '</table>';
+}
+
+async function runValidate() {
+  const b = $('#valBtn'); b.disabled = true; b.textContent = 'Running…';
+  let rows;
+  try { rows = await api('/api/validate'); }
+  catch (e) { $('#valTable').innerHTML = `<span class="status bad">Validation failed: ${esc(e.message)}</span>`; b.disabled = false; b.textContent = 'Run validation'; return; }
+  const cell = (m, r, d = 1) => `<td class="num">${fmt(m, d)}</td><td class="num muted">${r ? fmt(r, d) : '—'}</td><td class="num">${r && m ? fmt(100 * (m / r - 1), 1) + '%' : ''}</td>`;
+  $('#valTable').innerHTML = `<table><tr><th>Engine</th><th class="num">Isp vac</th><th class="num">actual</th><th class="num">err</th><th class="num">Isp SL</th><th class="num">actual</th><th class="num">err</th><th class="num">Mass kg</th><th class="num">actual</th><th class="num">err</th><th class="num">T/W</th><th class="num">Wall K</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.engine)}</td>${cell(r.isp_vac, r.isp_vac_ref)}${cell(r.isp_sl, r.isp_sl_ref)}${cell(r.mass, r.mass_ref, 0)}<td class="num">${fmt(r.twr, 0)}</td><td class="num">${fmt(r.wall_T, 0)}</td></tr>`).join('') + '</table>';
+  b.disabled = false; b.textContent = 'Run validation';
+}
+
+// ---------------------------------------------------------------- init
+$$('#nav button').forEach(b => b.addEventListener('click', () => {
+  $$('#nav button').forEach(x => x.classList.toggle('active', x === b));
+  $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+}));
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('rl-theme', document.documentElement.dataset.theme); } catch (e) {}
+  if (LAST) renderDesign(LAST); if (OPT) renderOpt(OPT);
+});
+try { const t = localStorage.getItem('rl-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$('#evalBtn').addEventListener('click', runEval);
+let _rz; addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(() => { if (LAST) renderDesign(LAST); if (OPT) renderOpt(OPT); }, 200); });
+$('#swBtn').addEventListener('click', runSweep);
+$('#optBtn').addEventListener('click', runOpt);
+$('#trBtn').addEventListener('click', runTrade);
+$('#valBtn').addEventListener('click', runValidate);
+$('#scX').addEventListener('change', drawScatter); $('#scY').addEventListener('change', drawScatter);
+$('#swVar').addEventListener('change', () => { const r = {pc: [100, 450], of: [2.8, 4.0], eps: [10, 80], film_fraction: [0, 0.06], eta_pg: [0, 1]}[$('#swVar').value]; $('#swFrom').value = r[0]; $('#swTo').value = r[1]; });
+$('#optLoad').addEventListener('click', () => { setForm(OPT.best.design); $('#refSel').value = ''; $$('#nav button')[0].click(); renderDesign(OPT.best); });
+$('#refSel').addEventListener('change', () => { const k = $('#refSel').value; if (k) { setForm(META.references[k].design); runEval(); } });
+if (STATIC) {
+  $('#optIter').value = 8; $('#optExp').value = 32;
+  const home = document.createElement('a'); home.href = 'https://jamesponwith.github.io/'; home.className = 'ghost'; home.textContent = '← jamesponwith.github.io';
+  home.style.cssText = 'text-decoration:none;font-size:13px;color:var(--text-secondary);padding:6px 10px;border-radius:6px';
+  $('#themeBtn').before(home);
+  const boot = document.createElement('div'); boot.id = 'bootStatus'; boot.className = 'card muted';
+  boot.style.marginBottom = '12px'; boot.textContent = 'Starting the physics engine in your browser…';
+  $('main').prepend(boot);
+  $('#tab-optimize .sub').insertAdjacentHTML('beforeend', ' Runs locally in your browser on one core, so the defaults are kept small.');
+  loadStaticTrades().catch(e => console.error(e));
+}
+(async () => {
+  META = await api('/api/meta');
+  const P = META.propellants;
+  fillSelect(F.elements.ox, Object.keys(P).filter(k => P[k].role === 'ox'));
+  fillSelect(F.elements.fuel, Object.keys(P).filter(k => P[k].role === 'fuel'));
+  fillSelect(F.elements.cycle, Object.keys(META.cycles), c => c.replace(/_/g, ' '));
+  fillSelect(F.elements.liner, Object.keys(META.materials).filter(k => !['C103', 'C-SiC', 'Inconel718'].includes(k)));
+  fillSelect(F.elements.extension, ['C103', 'C-SiC', 'Inconel718']);
+  $('#refSel').innerHTML += Object.keys(META.references).map(k => `<option>${esc(k)}</option>`).join('');
+  setForm(META.default_design);
+  runEval();
+})();
+</script>
+</body>
+</html>

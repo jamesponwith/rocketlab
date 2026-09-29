@@ -1,0 +1,30 @@
+"""Reference engines for model validation (public-domain data, approximate)."""
+from .engine import EngineDesign
+
+REFERENCE_ENGINES = {
+    "RS-25": (EngineDesign(name="RS-25", ox="LOX", fuel="LH2", cycle="fr_staged", thrust=2279e3, thrust_ref="vac",
+                           pc=206.4e5, of=6.03, eps=69.5, lf=0.8, liner="NARloy-Z", eps_regen=69.5, wall=0.6e-3,
+                           channel_width=1.0e-3, coolant_velocity=300.0,
+                           T_turb_fr=1030.0, integration=1.0),
+              {"isp_vac": 452.3, "isp_sl": 366.0, "mass": 3177.0, "thrust_sl": 1860e3}),
+    "RD-180": (EngineDesign(name="RD-180", ox="LOX", fuel="RP-1", cycle="or_staged", thrust=3830e3, thrust_ref="sl",
+                            pc=257e5, of=2.72, eps=36.9, lf=0.8, liner="CuCrZr", film_fraction=0.04, eps_regen=36.9,
+                            T_turb_or=772.0, n_chambers=2, integration=1.0),
+               {"isp_vac": 338.4, "isp_sl": 311.3, "mass": 5480.0, "thrust_sl": 3830e3}),
+    "Merlin 1D": (EngineDesign(name="Merlin 1D", ox="LOX", fuel="RP-1", cycle="gas_generator", thrust=845e3,
+                               thrust_ref="sl", pc=97e5, of=2.36, eps=16.0, lf=0.8, liner="CuCrZr",
+                               film_fraction=0.03, eps_regen=16.0, T_turb_fr=900.0, integration=0.2),
+                  {"isp_vac": 311.0, "isp_sl": 282.0, "mass": 470.0, "thrust_sl": 845e3}),
+    "RL10B-2": (EngineDesign(name="RL10B-2", ox="LOX", fuel="LH2", cycle="expander", thrust=110e3, thrust_ref="vac",
+                             pc=44.1e5, of=5.88, eps=280.0, lf=0.9, liner="CuCrZr", eps_regen=40.0,
+                             extension="C-SiC", eta_pump=0.65, eta_turb=0.7, integration=1.0),
+                {"isp_vac": 465.5, "mass": 301.0}),
+    "Raptor 2": (EngineDesign(name="Raptor 2", ox="LOX", fuel="LCH4", cycle="ffsc", thrust=2256e3, thrust_ref="sl",
+                              pc=300e5, of=3.6, eps=34.34, lf=0.8, liner="GRCop-42", film_fraction=0.03,
+                              eps_regen=34.34, T_turb_fr=1000.0, T_turb_or=850.0, integration=0.4),
+                 {"isp_vac": 347.0, "isp_sl": 327.0, "mass": 1630.0, "thrust_sl": 2256e3}),
+    "Vulcain 2": (EngineDesign(name="Vulcain 2", ox="LOX", fuel="LH2", cycle="gas_generator", thrust=1359e3,
+                               thrust_ref="vac", pc=115e5, of=6.1, eps=58.5, lf=0.8, liner="CuCrZr", eps_regen=58.5,
+                               T_turb_fr=900.0, integration=1.0),
+                  {"isp_vac": 431.0, "isp_sl": 318.0, "mass": 2040.0}),
+}

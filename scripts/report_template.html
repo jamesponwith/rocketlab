@@ -1,0 +1,252 @@
+<title>Optimal Engine Trade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (engineering trade memo) — verdict first, then evidence per stage, then validation & method */
+:root {
+  --paper: #f4f6f9; --panel: #ffffff; --ink: #0e1726; --ink-2: #445066; --muted: #6b7587; --rule: #dde2ea; --grid: #e7ebf1;
+  --accent: #2a78d6; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --off: #b3bac6;
+  --good: #1b7f3b; --bad: #c62d2d; --heat-lo: #fde3d2; --heat-hi: #b8400f;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0c1017; --panel: #131923; --ink: #eef2f8; --ink-2: #bcc5d3; --muted: #8b95a6; --rule: #262f3d; --grid: #1e2632;
+  --accent: #3987e5; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --off: #4a5363;
+  --good: #4cc27a; --bad: #ef6b6b; --heat-lo: #5a2410; --heat-hi: #ffb48a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0c1017; --panel: #131923; --ink: #eef2f8; --ink-2: #bcc5d3; --muted: #8b95a6; --rule: #262f3d; --grid: #1e2632;
+  --accent: #3987e5; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --off: #4a5363;
+  --good: #4cc27a; --bad: #ef6b6b; --heat-lo: #5a2410; --heat-hi: #ffb48a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.6 var(--f-body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 64px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; letter-spacing: .01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.02; }
+h2 { font-size: 30px; line-height: 1.1; margin-top: 56px; padding-top: 18px; border-top: 2px solid var(--ink); }
+h3 { font-size: 20px; margin-bottom: 8px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+p { max-width: 68ch; margin: 10px 0; color: var(--ink-2); }
+.lede { font-size: 17px; color: var(--ink); }
+.mono { font-family: var(--f-mono); }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 28px; }
+.verdict { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: grid; gap: 10px; min-width: 0; }
+.verdict .arch { font: 700 28px/1.05 var(--f-display); }
+.kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.kv div { min-width: 0; }
+.kv b { display: block; font: 500 20px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; }
+.kv span { font-size: 12px; color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } .kv { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--muted); font: 11px var(--f-mono); }
+.chart text.lab { fill: var(--ink-2); font: 12px var(--f-body); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 0 0 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend i.bar { border-radius: 2px; }
+.legend i.line { height: 3px; width: 14px; border-radius: 2px; vertical-align: 2px; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 6px 9px; font: 12px/1.45 var(--f-body); box-shadow: 0 6px 18px rgba(0,0,0,.14); white-space: nowrap; z-index: 2; }
+.tbl { overflow-x: auto; margin-top: 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--panel); }
+td:nth-child(2), th:nth-child(2), td:first-child, th:first-child { text-align: left; }
+td.num { font-family: var(--f-mono); }
+tr:last-child td { border-bottom: 0; }
+.chip { display: inline-block; font: 500 11px var(--f-mono); padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; }
+.chip.ok { color: var(--good); } .chip.no { color: var(--bad); }
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 28px; margin-top: 12px; }
+.method div { border-top: 1px solid var(--rule); padding-top: 10px; }
+.method b { font-family: var(--f-display); font-size: 17px; font-weight: 600; }
+.method p { font-size: 14px; margin: 4px 0 0; }
+.small { font-size: 12px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">RocketLab · design optimisation study</div>
+  <h1 style="margin-top:10px">Optimal Engine Trade</h1>
+  <p class="lede" id="lede"></p>
+  <div class="verdicts" id="verdicts"></div>
+
+  <h2>Key findings</h2>
+  <div class="method" id="findings"></div>
+
+  <section id="sec-booster"></section>
+  <section id="sec-upper"></section>
+
+  <h2>Model validation</h2>
+  <p>Every trade above runs through the same code path used here: equilibrium thermochemistry, loss chain, regenerative cooling, cycle power balance and mass model. Flight values are public figures.</p>
+  <div class="tbl" id="val"></div>
+
+  <h2>Method</h2>
+  <div class="method">
+    <div><b>Thermochemistry</b><p>Gibbs-energy minimisation (NASA CEA formulation) with condensed carbon; shifting and frozen isentropic nozzle expansion; ideal Isp within 0.5% of CEA.</p></div>
+    <div><b>Losses &amp; nozzle</b><p>c* efficiency by injector type, Rao bell divergence, boundary-layer and finite-rate kinetic losses, Schmucker separation at 60% throttle for boosters.</p></div>
+    <div><b>Cooling</b><p>Bartz gas-side heat flux, Peng-Robinson supercritical coolant, finned channels, GRCop-42 liner at 1000 K, coking and pressure-drop limits, optional film cooling.</p></div>
+    <div><b>Power cycle</b><p>Pump–turbine balance for gas-generator, expander, fuel-rich, ox-rich and full-flow staged combustion; preburner gas from equilibrium at the turbine temperature limit.</p></div>
+    <div><b>Rotating detonation</b><p>Chapman-Jouguet state from the Rayleigh–Hugoniot minimum; pressure gain realised at 35% of the Fickett-Jacobs ideal, with 2.2× chamber heat flux.</p></div>
+    <div><b>Vehicle coupling</b><p>Engine count from lift-off thrust-to-weight, tank mass from propellant density, trajectory-averaged Isp. Objective: payload delivered at the required Δv.</p></div>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f = (v, d = 0) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const NS = 'http://www.w3.org/2000/svg';
+function E(tag, a, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function ticks(lo, hi, n = 5) { const s0 = (hi - lo) / n || 1, m = 10 ** Math.floor(Math.log10(s0)); const s = [1, 2, 2.5, 5, 10].map(x => x * m).find(x => x >= s0);
+  const t = []; for (let v = Math.ceil(lo / s) * s; v <= hi + s * 1e-9; v += s) t.push(+v.toFixed(10)); return t; }
+function tipFor(box) { let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; box.appendChild(t); } return t; }
+function place(box, t, ev) { const b = box.getBoundingClientRect(); t.hidden = false; let x = ev.clientX - b.left + 12; if (x + t.offsetWidth > b.width) x = ev.clientX - b.left - t.offsetWidth - 12; t.style.left = Math.max(0, x) + 'px'; t.style.top = (ev.clientY - b.top - t.offsetHeight - 8) + 'px'; }
+const TECH = a => a.replace('_', ' ').replace('gas generator', 'gas-generator').replace('or staged', 'ox-rich staged').replace('fr staged', 'fuel-rich staged').replace('ffsc', 'full-flow staged');
+const pretty = a => a.replace(/ (\w+)/, (m, c) => ' ' + TECH(c)).replace('+RDE', '+ rotating detonation').replace('+aerospike', '+ aerospike');
+
+function ranking(box, rows, unit) {
+  box.innerHTML = '';
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = `<span><i class="bar" style="background:${cssv('--s1')}"></i>Feasible optimum</span><span><i class="bar" style="background:${cssv('--off')}"></i>Best design still violates a constraint</span>`;
+  box.appendChild(lg);
+  const W = Math.max(320, box.clientWidth), lw = Math.min(230, W * .5), rh = 26, H = rows.length * rh + 6;
+  const svg = E('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Ranking of architectures'}, box);
+  const vals = rows.map(r => r.feasible ? r.objective : 0), vmax = Math.max(...rows.map(r => r.objective));
+  const tip = tipFor(box);
+  rows.forEach((r, i) => {
+    const y = i * rh + 4, w = Math.max(2, r.objective / vmax * (W - lw - 64));
+    const t = E('text', {x: lw - 8, y: y + 13, 'text-anchor': 'end', class: 'lab'}, svg); t.textContent = pretty(r.architecture).replace(' + rotating detonation', ' + RDE');
+    const rr = Math.min(4, w / 2), h = 16;
+    E('path', {d: `M${lw},${y} h${w - rr} a${rr},${rr} 0 0 1 ${rr},${rr} v${h - 2 * rr} a${rr},${rr} 0 0 1 -${rr},${rr} h-${w - rr} z`, fill: r.feasible ? cssv('--s1') : cssv('--off')}, svg);
+    const v = E('text', {x: lw + w + 6, y: y + 12}, svg); v.textContent = f(r.objective / 1e3, 0) + unit;
+    const hit = E('rect', {x: 0, y: y - 4, width: W, height: rh, fill: 'transparent'}, svg);
+    hit.addEventListener('mousemove', ev => { tip.innerHTML = `<b>${esc(pretty(r.architecture))}</b><br>${f(r.objective / 1e3, 1)}${unit} payload · Pc ${f(r.pc_bar)} bar · O/F ${f(r.of, 2)} · ε ${f(r.eps, 1)}<br>` +
+      (r.feasible ? 'All constraints met' : 'Violates: ' + esc(Object.keys(r.violations).join(', ').replace(/_/g, ' '))); place(box, tip, ev); });
+    hit.addEventListener('mouseleave', () => tip.hidden = true);
+  });
+}
+
+function scatter(box, rows) {
+  box.innerHTML = '';
+  const props = [...new Set(rows.map(r => r.propellants))].slice(0, 3), cols = [cssv('--s1'), cssv('--s2'), cssv('--s3')];
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = props.map((p, i) => `<span><i style="background:${cols[i]}"></i>${esc(p.replace('LCH4', 'CH₄').replace('LH2', 'LH₂'))}</span>`).join('') + `<span><i style="background:transparent;border:2px solid ${cssv('--muted')}"></i>infeasible</span>`;
+  box.appendChild(lg);
+  const W = Math.max(300, box.clientWidth), H = 260, m = {l: 44, r: 12, t: 12, b: 36};
+  const svg = E('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Isp vs T/W'}, box);
+  const xs = rows.map(r => r.stage_dry / 1e3), ys = rows.map(r => r.objective / 1e3);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const px = (x1 - x0) * .08 || 5, py = (y1 - y0) * .08 || 5; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  ticks(y0, y1).filter(v => v >= y0 && v <= y1).forEach(v => { E('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: cssv('--grid')}, svg); E('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg).textContent = f(v); });
+  ticks(x0, x1, 5).filter(v => v >= x0 && v <= x1).forEach(v => { E('text', {x: X(v), y: H - m.b + 16, 'text-anchor': 'middle'}, svg).textContent = f(v); });
+  E('text', {x: (m.l + W) / 2, y: H - 4, 'text-anchor': 'middle'}, svg).textContent = 'stage dry mass, t (engines + tanks + structure)';
+  E('text', {x: m.l, y: m.t - 2}, svg).textContent = 'payload, t';
+  const tip = tipFor(box);
+  rows.forEach(r => {
+    const c = cols[props.indexOf(r.propellants)] || cssv('--muted');
+    E('circle', {cx: X(r.stage_dry / 1e3), cy: Y(r.objective / 1e3), r: 5, fill: r.feasible ? c : cssv('--panel'), stroke: r.feasible ? cssv('--panel') : c, 'stroke-width': 2}, svg);
+    const h = E('circle', {cx: X(r.stage_dry / 1e3), cy: Y(r.objective / 1e3), r: 11, fill: 'transparent'}, svg);
+    h.addEventListener('mousemove', ev => { tip.innerHTML = `<b>${esc(pretty(r.architecture))}</b><br>payload ${f(r.objective / 1e3, 0)} t · dry ${f(r.stage_dry / 1e3, 0)} t<br>tanks ${f(r.tank_volume)} m³ · Isp ${f(r.isp_vac_s, 1)} s`; place(box, tip, ev); });
+    h.addEventListener('mouseleave', () => tip.hidden = true);
+  });
+}
+
+function contour(box, best) {
+  box.innerHTML = '';
+  const c = best.contour, cool = best.cooling, x = c.x, r = c.r;
+  const W = Math.max(300, box.clientWidth), pad = 18;
+  const xmin = Math.min(...x), xmax = Math.max(...x), rmax = Math.max(...r);
+  const sc = Math.min((W - 2 * pad) / (xmax - xmin), 120 / rmax), H = 2 * rmax * sc + 40;
+  const svg = E('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Thrust chamber contour'}, box);
+  const X = v => pad + (v - xmin) * sc, Y = v => H / 2 - 6 - v * sc;
+  const pts = x.map((v, i) => `${X(v)},${Y(r[i])}`).join(' ') + ' ' + x.map((v, i) => `${X(v)},${Y(-r[i])}`).reverse().join(' ');
+  E('polygon', {points: pts, fill: cssv('--grid')}, svg);
+  const lo = cssv('--heat-lo'), hi = cssv('--heat-hi');
+  const mix = t => '#' + [0, 1, 2].map(k => { const a = parseInt(lo.slice(1 + 2 * k, 3 + 2 * k), 16), b = parseInt(hi.slice(1 + 2 * k, 3 + 2 * k), 16); return Math.round(a + (b - a) * t).toString(16).padStart(2, '0'); }).join('');
+  const Tmin = cool ? Math.min(...cool.Twg) : 0, Tmax = cool ? Math.max(...cool.Twg) : 1;
+  for (let i = 0; i < x.length - 1; i++) {
+    const xm = (x[i] + x[i + 1]) / 2; let col = cssv('--muted');
+    if (cool && xm <= cool.x[cool.x.length - 1]) { let bi = 0, bd = 1e9; cool.x.forEach((v, k) => { const d = Math.abs(v - xm); if (d < bd) { bd = d; bi = k; } }); col = mix((cool.Twg[bi] - Tmin) / (Tmax - Tmin || 1)); }
+    [1, -1].forEach(s => E('line', {x1: X(x[i]), y1: Y(s * r[i]), x2: X(x[i + 1]), y2: Y(s * r[i + 1]), stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round'}, svg));
+  }
+  E('text', {x: X(x[c.i_throat]), y: H - 4, 'text-anchor': 'middle'}, svg).textContent = `throat Ø ${f(2 * r[c.i_throat], 2)} m`;
+  E('text', {x: X(xmax), y: H - 4, 'text-anchor': 'end'}, svg).textContent = `exit Ø ${f(2 * rmax, 2)} m`;
+  if (cool) { const lg = document.createElement('div'); lg.className = 'legend'; lg.innerHTML = `<span>Hot-wall temperature ${f(Tmin)} K <i class="bar" style="width:70px;height:8px;background:linear-gradient(90deg,${lo},${hi});margin:0 6px"></i>${f(Tmax)} K</span><span><i class="line" style="background:${cssv('--muted')}"></i>radiation-cooled extension</span>`; box.appendChild(lg); }
+}
+
+function temps(box, cool) {
+  box.innerHTML = '';
+  const S = [['Hot-gas wall', cool.Twg, cssv('--s2')], ['Coolant-side wall', cool.Twc, cssv('--s1')], ['Coolant bulk', cool.Tb, cssv('--s3')]];
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = S.map(s => `<span><i class="line" style="background:${s[2]}"></i>${s[0]}</span>`).join('') + `<span><i class="line" style="background:${cssv('--bad')};height:1px"></i>GRCop-42 limit</span>`;
+  box.appendChild(lg);
+  const W = Math.max(300, box.clientWidth), H = 230, m = {l: 44, r: 12, t: 10, b: 34};
+  const svg = E('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Wall temperatures'}, box);
+  const x0 = Math.min(...cool.x), x1 = Math.max(...cool.x), y1 = Math.max(cool.T_limit, ...cool.Twg) * 1.06, y0 = 0;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  ticks(y0, y1).forEach(v => { E('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: cssv('--grid')}, svg); E('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg).textContent = f(v); });
+  ticks(x0, x1, 5).forEach(v => { if (v >= x0 && v <= x1) E('text', {x: X(v), y: H - m.b + 16, 'text-anchor': 'middle'}, svg).textContent = f(v, 1); });
+  E('text', {x: (m.l + W) / 2, y: H - 3, 'text-anchor': 'middle'}, svg).textContent = 'axial position, m (throat = 0) · temperature, K';
+  E('line', {x1: m.l, x2: W - m.r, y1: Y(cool.T_limit), y2: Y(cool.T_limit), stroke: cssv('--bad')}, svg);
+  S.forEach(s => E('polyline', {points: cool.x.map((v, i) => `${X(v)},${Y(s[1][i])}`).join(' '), fill: 'none', stroke: s[2], 'stroke-width': 2, 'stroke-linejoin': 'round'}, svg));
+  const hair = E('line', {y1: m.t, y2: H - m.b, stroke: cssv('--muted'), visibility: 'hidden'}, svg);
+  const tip = tipFor(box);
+  const hit = E('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, svg);
+  hit.addEventListener('mousemove', ev => { const b = svg.getBoundingClientRect(); const xv = x0 + ((ev.clientX - b.left) * W / b.width - m.l) / (W - m.l - m.r) * (x1 - x0);
+    let bi = 0, bd = 1e9; cool.x.forEach((v, k) => { const d = Math.abs(v - xv); if (d < bd) { bd = d; bi = k; } });
+    hair.setAttribute('x1', X(cool.x[bi])); hair.setAttribute('x2', X(cool.x[bi])); hair.setAttribute('visibility', 'visible');
+    tip.innerHTML = `x = ${f(cool.x[bi], 2)} m · q ${f(cool.q_MW[bi], 1)} MW/m²<br>` + S.map(s => `${s[0]}: <b>${f(s[1][bi])} K</b>`).join('<br>'); place(box, tip, ev); });
+  hit.addEventListener('mouseleave', () => { tip.hidden = true; hair.setAttribute('visibility', 'hidden'); });
+}
+
+function renderStudy(key, title, blurb) {
+  const S = DATA[key]; if (!S) return;
+  const sec = $('#sec-' + key), b = S.best, s = b.summary, st = S.stage;
+  const feas = S.rows.filter(r => r.feasible);
+  sec.innerHTML = `<h2>${title}</h2><p>${blurb(st, S)}</p>
+    <div class="two"><div class="panel"><h3>Payload at required Δv, by architecture</h3><div class="chart" id="rk-${key}"></div></div>
+    <div class="panel"><h3>Payload against stage dry mass</h3><p class="small" style="margin-top:0">Dry mass stands in for build and reuse cost, which this study does not price. Up and to the left is better.</p><div class="chart" id="sc-${key}"></div></div></div>
+    <div class="two"><div class="panel"><h3>Winner: ${esc(pretty(s.name))}</h3><div class="chart" id="ct-${key}"></div>
+      <p class="small">${esc(b.notes.join(' · ') || 'No active warnings.')} Loss chain: ${f(100 * b.efficiencies.overall_vac, 1)}% of ideal vacuum Isp.</p></div>
+    <div class="panel"><h3>Wall thermal margin</h3><div class="chart" id="tp-${key}"></div></div></div>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Architecture</th><th>Payload t</th><th>Pc bar</th><th>O/F</th><th>ε</th><th>Film %</th><th>Isp SL</th><th>Isp vac</th><th>Isp̄ stage</th><th>T/W</th><th>Mass kg</th><th>Dry t</th><th>Tanks m³</th><th>Wall K</th><th>Status</th></tr></thead><tbody>` +
+    S.rows.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(pretty(r.architecture))}</td><td class="num">${f(r.objective / 1e3, 1)}</td><td class="num">${f(r.pc_bar)}</td><td class="num">${f(r.of, 2)}</td><td class="num">${f(r.eps, 1)}</td><td class="num">${f(100 * (r.film_fraction || 0), 1)}</td><td class="num">${st.kind === 'booster' ? f(r.isp_sl_s, 1) : '—'}</td><td class="num">${f(r.isp_vac_s, 1)}</td><td class="num">${f(r.stage_isp, 1)}</td><td class="num">${f(r.twr_vac)}</td><td class="num">${f(r.mass_kg)}</td><td class="num">${f(r.stage_dry / 1e3)}</td><td class="num">${f(r.tank_volume)}</td><td class="num">${f(r.max_wall_T_K)}</td><td>${r.feasible ? '<span class="chip ok">feasible</span>' : `<span class="chip no">${esc(Object.keys(r.violations).join(', ').replace(/_/g, ' '))}</span>`}</td></tr>`).join('') + '</tbody></table></div>';
+  ranking($('#rk-' + key), S.rows, ' t');
+  scatter($('#sc-' + key), S.rows);
+  contour($('#ct-' + key), b);
+  if (b.cooling) temps($('#tp-' + key), b.cooling);
+}
+
+function verdict(key, label) {
+  const S = DATA[key]; if (!S) return '';
+  const w = S.rows.find(r => r.feasible) || S.rows[0], s = S.best.summary, second = S.rows.filter(r => r.feasible)[1];
+  const margin = second ? 100 * (w.objective / second.objective - 1) : null;
+  return `<div class="verdict"><div class="eyebrow">${label}</div><div class="arch">${esc(pretty(w.architecture))}</div>
+    <div class="kv"><div><b>${f(w.pc_bar)}</b><span>chamber bar</span></div><div><b>${f(w.of, 2)}</b><span>O/F</span></div><div><b>${f(w.eps, 1)}</b><span>area ratio</span></div>
+    <div><b>${f(w.isp_vac_s, 1)}</b><span>Isp vac, s</span></div><div><b>${f(w.twr_vac)}</b><span>thrust / weight</span></div><div><b>${f(w.objective / 1e3, 1)}</b><span>payload, t</span></div></div>
+    <p class="small" style="margin:0">${margin != null ? `+${f(margin, 1)}% payload over the runner-up (${esc(pretty(second.architecture))}).` : ''} Wall ${f(s.max_wall_T_K)} K of ${f(s.wall_T_limit_K)} K allowed.</p></div>`;
+}
+
+function render() {
+  $('#findings').innerHTML = (DATA.findings || []).map(x => `<div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('');
+  const nArch = (DATA.booster?.rows.length || 0) + (DATA.upper?.rows.length || 0);
+  $('#lede').textContent = `${nArch} engine architectures were each optimised for chamber pressure, mixture ratio, area ratio and film cooling, subject to cooling, turbine-power, separation and coking limits. Each was then scored by the payload its stage delivers. These are the engines that won.`;
+  $('#verdicts').innerHTML = verdict('booster', 'Heavy-lift booster') + verdict('upper', 'Upper stage');
+  renderStudy('booster', 'Heavy-lift booster', st => `Stage: ${f(st.propellant_mass / 1e3)} t propellant, ${f(st.payload_mass / 1e3)} t stack above, lift-off thrust-to-weight ${st.twr_min}, required Δv ${f(st.dv_required)} m/s. Each engine makes ${f(DATA.booster.base_thrust_kN)} kN at sea level; the engine count follows from thrust-to-weight. Nozzles must stay attached at 60% throttle at sea level.`);
+  renderStudy('upper', 'Upper stage', st => `Stage: ${f(st.propellant_mass / 1e3)} t propellant, required Δv ${f(st.dv_required)} m/s, ignition thrust-to-weight ${st.twr_min}. Each engine makes ${f(DATA.upper.base_thrust_kN)} kN in vacuum, with the nozzle exit capped at 3.0 m diameter and area ratio at 400 (most optima sit on these limits).`);
+  const V = DATA.validation;
+  const cell = (m, r, d = 1) => `<td class="num">${f(m, d)}</td><td class="num" style="color:var(--muted)">${r ? f(r, d) : '—'}</td><td class="num">${m && r ? (m >= r ? '+' : '') + f(100 * (m / r - 1), 1) + '%' : ''}</td>`;
+  $('#val').innerHTML = `<table><thead><tr><th>Engine</th><th style="text-align:left"></th><th>Isp vac</th><th>flight</th><th>Δ</th><th>Isp SL</th><th>flight</th><th>Δ</th><th>Mass kg</th><th>flight</th><th>Δ</th></tr></thead><tbody>` +
+    V.map(r => `<tr><td>${esc(r.engine)}</td><td></td>${cell(r.isp_vac, r.isp_vac_ref)}${cell(r.isp_sl, r.isp_sl_ref)}${cell(r.mass, r.mass_ref, 0)}</tr>`).join('') + '</tbody></table>';
+}
+render();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+</script>
