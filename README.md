@@ -84,7 +84,7 @@ Each of 34 architectures was optimised for Pc, O/F, ε and film fraction under a
 
 | Stage | Optimum | Pc / O/F / ε | Isp (SL / vac) | Payload |
 |---|---|---|---|---|
-| Heavy booster (3,400 t propellant, Δv 3 km/s) | LOX/LH₂ full-flow staged | 317 bar / 5.52 / 64 | 401 / 448 s | 2,915 t |
+| Heavy booster (3,400 t propellant, Δv 3 km/s) | LOX/LH₂ full-flow staged | 317 bar / 5.52 / 64 | 399 / 448 s | 2,915 t |
 | … best dense propellant | LOX/CH₄ full-flow staged | 353 bar / 3.69 / 90 | 322 / 370 s | 2,271 t (with 0.6× the dry mass) |
 | Upper stage (120 t propellant, Δv 5.5 km/s, 3 m exit) | LOX/LH₂ full-flow staged | 124 bar / 6.81 / 399 | — / 469 s | 39.6 t |
 
